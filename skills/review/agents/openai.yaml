@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review"
+  short_description: "Bugs, regressions, security, and project practice"
+  default_prompt: "Use $review to inspect the current change."

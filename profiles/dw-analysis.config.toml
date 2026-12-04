@@ -1,6 +1,6 @@
 # Native Codex 0.134+ profile layer. CLI launcher pins permissions above project settings.
-model = "gpt-6-astra"
-model_reasoning_effort = "high"
+model = "gpt-6.1-sol"
+model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 approval_policy = "never"
 web_search = "disabled"

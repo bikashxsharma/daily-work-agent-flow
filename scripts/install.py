@@ -1,10 +1,15 @@
 #!/usr/bin/env python3.11
-"""Install only owned symlinks. No edits to existing config, instructions, or repositories."""
+"""Install owned symlinks; optionally archive pre-existing review skills."""
 import argparse
 import os
 from pathlib import Path
+import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+LEGACY_SKILLS = ('feature-discovery', 'feature-plan', 'feature-implement',
+                 'feature-review', 'feature-delivery', 'quick-fix')
+LEGACY_AGENTS = ('dw-discovery.toml', 'dw-explorer.toml', 'dw-remediator.toml')
+LEGACY_PROFILES = ('dw-discovery.config.toml', 'dw-delivery.config.toml')
 
 
 def links(home, codex_home):
@@ -31,15 +36,74 @@ def install(pairs, apply=False, uninstall=False):
             target.unlink()
 
 
+def retire_legacy_links(home, codex_home, apply=False):
+    """Remove only links owned by the retired six-skill layout."""
+    old = ([(ROOT / 'skills' / name, home / '.agents/skills' / name)
+            for name in LEGACY_SKILLS]
+           + [(ROOT / 'agents' / name, codex_home / 'agents' / name)
+              for name in LEGACY_AGENTS]
+           + [(ROOT / 'profiles' / name, codex_home / name)
+              for name in LEGACY_PROFILES])
+    for source, target in old:
+        if target.is_symlink() and target.resolve() == source.resolve():
+            print(f'retire: {target} -> {source}')
+            if apply:
+                target.unlink()
+
+
+def unify_review_skills(home, apply=False):
+    """Archive existing review variants outside skill discovery before linking ours."""
+    skills = home / '.agents/skills'
+    current_source = ROOT / 'skills/review'
+    names = ('review', 'review-bugbot', 'review-security')
+    targets = []
+    for name in names:
+        target = skills / name
+        if name == 'review' and target.is_symlink() and target.resolve() == current_source:
+            continue
+        if target.exists() or target.is_symlink():
+            targets.append(target)
+    if not targets:
+        return None
+    backup = home / '.agents/retired-skills' / ('review-unified-' + uuid.uuid4().hex[:8])
+    for target in targets:
+        print(f'archive: {target} -> {backup / target.name}')
+    if apply:
+        backup.mkdir(parents=True)
+        for target in targets:
+            target.rename(backup / target.name)
+    return backup
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true', help='Otherwise only display the changes')
     parser.add_argument('--uninstall', action='store_true', help='Remove only exact links owned by this setup')
+    parser.add_argument('--unify-review', action='store_true',
+                        help='Archive pre-existing review variants before installing this workflow')
     parser.add_argument('--home', type=Path, default=Path.home(), help='For isolated installation tests')
     parser.add_argument('--codex-home', type=Path)
     args = parser.parse_args()
     codex_home = args.codex_home or Path(os.environ.get('CODEX_HOME', str(args.home / '.codex')))
     try:
-        install(links(args.home.resolve(), codex_home.resolve()), args.apply, args.uninstall)
+        home = args.home.resolve()
+        codex_home = codex_home.resolve()
+        pairs = links(home, codex_home)
+        if args.unify_review and not args.uninstall:
+            # Check every other destination before archiving anything.
+            for source, target in pairs:
+                if target == home / '.agents/skills/review':
+                    continue
+                if target.is_symlink() and target.resolve() == source.resolve():
+                    continue
+                if target.exists() or target.is_symlink():
+                    raise ValueError(f'Conflict; preserved existing destination: {target}')
+            unify_review_skills(home, args.apply)
+            if not args.apply:
+                print(f'link after archive: {home / ".agents/skills/review"}')
+                pairs = [(source, target) for source, target in pairs
+                         if target != home / '.agents/skills/review']
+        install(pairs, args.apply, args.uninstall)
+        retire_legacy_links(home, codex_home, args.apply)
     except ValueError as exc:
         parser.exit(1, str(exc) + '\n')

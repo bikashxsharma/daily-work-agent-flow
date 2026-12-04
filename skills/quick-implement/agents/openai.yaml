@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quick implement"
+  short_description: "Implement, validate, and review in one request"
+  default_prompt: "Use $quick-implement to make and review a clear change."

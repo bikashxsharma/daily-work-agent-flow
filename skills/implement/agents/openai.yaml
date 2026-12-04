@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement"
+  short_description: "Implement a clear or approved change"
+  default_prompt: "Use $implement to make the current repository change."

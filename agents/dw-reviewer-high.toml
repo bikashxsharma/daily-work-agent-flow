@@ -1,0 +1,14 @@
+name = "dw-reviewer-high"
+description = "Explicitly requested high-model independent read-only review."
+model = "gpt-6-astra"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+approval_policy = "never"
+developer_instructions = "Read review and its references. Independently check bugs, regressions, security, and project practices in the scoped change and return concrete findings. Never edit, persist reports, or run state-changing tests. Use only when the user explicitly requested a high model or Astra. Verify read-only permissions; a writable parent must use the separate workflow.py review --high-model process."
+
+[features]
+hooks = false
+plugins = false
+remote_plugin = false
+apps = false
+enable_mcp_apps = false

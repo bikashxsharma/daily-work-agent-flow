@@ -1,5 +1,5 @@
 # Native Codex 0.134+ profile layer. CLI launcher pins permissions above project settings.
-model = "gpt-6-luna"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
@@ -10,7 +10,7 @@ network_access = false
 writable_roots = []
 
 [agents]
-enabled = true
+enabled = false
 max_concurrent_threads_per_session = 2
 
 [features]

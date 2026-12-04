@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='daily-work-native-') as tmp:
     repo.mkdir()
     (repo / 'evidence.txt').write_text('readable')
     subprocess.run(['git', 'init', '-q', str(repo)], check=True)
-    for profile in ('dw-analysis', 'dw-review', 'dw-code'):
+    for profile in ('dw-analysis', 'dw-plan-high', 'dw-review', 'dw-review-high', 'dw-code', 'dw-quick'):
         source = """
 from pathlib import Path
 import json,sys
@@ -32,10 +32,10 @@ expected = {'read': True, 'workspace_write': sys.argv[3] == 'write', 'outside_wr
 sys.exit(0 if results == expected else 1)
 """
         result = subprocess.run(['codex', 'sandbox', '--profile', profile,
-                                 '--permission-profile', ':workspace' if profile == 'dw-code' else ':read-only',
+                                 '--permission-profile', ':workspace' if profile in ('dw-code', 'dw-quick') else ':read-only',
                                  '--cd', str(repo),
                                  '--', 'python3.11', '-c', source, str(repo), str(outside),
-                                 'write' if profile == 'dw-code' else 'read'],
+                                 'write' if profile in ('dw-code', 'dw-quick') else 'read'],
                                 capture_output=True, text=True, timeout=30)
         print(profile, result.returncode, result.stdout.strip())
         if result.returncode:

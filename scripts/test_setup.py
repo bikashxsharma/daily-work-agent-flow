@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 from artifact import initialize, save
-from install import install, links
-from workflow import build_command, context, main
+from install import ROOT, install, links, retire_legacy_links, unify_review_skills
+from workflow import build_command, context, high_model_requested, main
 
 
 class WorkflowTests(unittest.TestCase):
@@ -30,17 +30,23 @@ class WorkflowTests(unittest.TestCase):
         original.mkdir()
         (original / 'config.toml').write_text('[mcp_servers.atlassian]\ninvalid = true\n')
         (original / 'auth.json').write_text('{}')
+        (original / 'AGENTS.md').write_text('Global instructions')
+        (original / 'agents').mkdir()
+        (original / 'sessions').mkdir()
         observed = {}
 
         def inspect(command, env):
             home = Path(env['CODEX_HOME'])
             observed['config'] = (home / 'config.toml').read_text()
             observed['auth'] = (home / 'auth.json').resolve()
-            observed['profile'] = (home / 'dw-discovery.config.toml').exists()
+            observed['profile'] = (home / 'dw-analysis.config.toml').exists()
+            observed['instructions'] = (home / 'AGENTS.md').read_text()
+            observed['agents'] = (home / 'agents').resolve()
+            observed['sessions'] = (home / 'sessions').resolve()
             observed['command'] = command
             return 0
 
-        argv = ['workflow.py', 'discovery', '--repo', str(self.repo), 'Inspect locally']
+        argv = ['workflow.py', 'plan', '--repo', str(self.repo), 'Inspect locally']
         with mock.patch('sys.argv', argv), mock.patch.dict('os.environ', {'CODEX_HOME': str(original)}), \
                 mock.patch('workflow.Client', side_effect=AssertionError('MCP preflight ran')), \
                 mock.patch('workflow.subprocess.call', side_effect=inspect):
@@ -50,6 +56,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(observed['config'], '')
         self.assertEqual(observed['auth'], original / 'auth.json')
         self.assertTrue(observed['profile'])
+        self.assertEqual(observed['instructions'], 'Global instructions')
+        self.assertEqual(observed['agents'], original / 'agents')
+        self.assertEqual(observed['sessions'], original / 'sessions')
         self.assertNotIn('mcp_servers', ' '.join(observed['command']))
 
     def test_local_exclusion_is_idempotent_and_code_stays_visible(self):
@@ -130,14 +139,12 @@ class WorkflowTests(unittest.TestCase):
                                  '--exec', '--dry-run', 'Task'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('--sandbox read-only', result.stdout)
-        for flags in (['--verbose', '--write-plan', '--auto-implement'],
-                      ['--auto-implement', '--verbose', '--write-plan']):
-            result = subprocess.run(['python3.11', str(script), 'delivery', *flags,
-                                     '--repo', str(self.repo), '--dry-run', 'Task'],
-                                    capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('$feature-delivery --auto-implement --write-plan --verbose Task', result.stdout)
-            self.assertIn('Verbose reporting is enabled', result.stdout)
+        result = subprocess.run(['python3.11', str(script), 'review', '--repo', str(self.repo),
+                                 '--dry-run', 'Use a high model to review this change'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('--model gpt-6-astra', result.stdout)
+        self.assertIn('--sandbox read-only', result.stdout)
 
     def test_routing_from_subdirectory_and_personal_fallback(self):
         sub = self.repo / 'src'
@@ -167,13 +174,43 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(pairs[0][1].exists())
         self.assertEqual(conflict.read_text(), 'existing config')
 
+    def test_retired_links_are_removed_only_when_owned(self):
+        skills = self.base / '.agents/skills'
+        skills.mkdir(parents=True)
+        owned = skills / 'feature-review'
+        owned.symlink_to(ROOT / 'skills/feature-review', target_is_directory=True)
+        unrelated = skills / 'quick-fix'
+        unrelated.write_text('keep me')
+        with contextlib.redirect_stdout(io.StringIO()):
+            retire_legacy_links(self.base, self.base / '.codex', apply=True)
+        self.assertFalse(owned.is_symlink())
+        self.assertEqual(unrelated.read_text(), 'keep me')
+
+    def test_existing_review_skills_are_archived_without_loss(self):
+        skills = self.base / '.agents/skills'
+        for name in ('review', 'review-bugbot', 'review-security'):
+            target = skills / name
+            target.mkdir(parents=True)
+            (target / 'SKILL.md').write_text(name)
+        with contextlib.redirect_stdout(io.StringIO()):
+            backup = unify_review_skills(self.base, apply=True)
+        self.assertIsNotNone(backup)
+        for name in ('review', 'review-bugbot', 'review-security'):
+            self.assertFalse((skills / name).exists())
+            self.assertEqual((backup / name / 'SKILL.md').read_text(), name)
+        source = ROOT / 'skills/review'
+        (skills / 'review').symlink_to(source, target_is_directory=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(unify_review_skills(self.base, apply=True))
+        self.assertEqual((skills / 'review').resolve(), source)
+
     def test_launch_boundaries_and_literal_prompt(self):
-        args = argparse.Namespace(phase='plan', repo=self.repo, auto_implement=False,
-                                  write_plan=False, verbose=False, allow_mcp=[],
+        args = argparse.Namespace(phase='plan', repo=self.repo, high_model=False,
+                                  verbose=False, allow_mcp=[],
                                   task='draft.md; $(touch unsafe)', exec=True)
         cmd = build_command(args, {'mcp_servers': {'new-server': {}}})
-        self.assertEqual(cmd[cmd.index('--model') + 1], 'gpt-6-astra')
-        self.assertIn('model_reasoning_effort="high"', cmd)
+        self.assertEqual(cmd[cmd.index('--model') + 1], 'gpt-6.1-sol')
+        self.assertIn('model_reasoning_effort="medium"', cmd)
         self.assertEqual(cmd[cmd.index('--sandbox') + 1], 'read-only')
         self.assertIn('approval_policy="never"', cmd)
         self.assertIn('mcp_servers."new-server".enabled=false', cmd)
@@ -182,42 +219,49 @@ class WorkflowTests(unittest.TestCase):
         args.exec = False
         readonly_plan = build_command(args, {})
         self.assertEqual(readonly_plan[readonly_plan.index('--sandbox') + 1], 'read-only')
-        self.assertNotIn('scripts/artifact.py save', readonly_plan[-1])
-        args.write_plan = True
-        coordinator = build_command(args, {})
-        self.assertEqual(coordinator[coordinator.index('--sandbox') + 1], 'workspace-write')
-        self.assertIn('scripts/artifact.py save --feature <slug> --kind plan --next', coordinator[-1])
-        self.assertIn('do not modify application code', coordinator[-1])
-        args.write_plan = False
-        args.phase = 'discovery'
-        discovery = build_command(args, {})
-        self.assertEqual(discovery[discovery.index('--model') + 1], 'gpt-6.1-sol')
-        self.assertIn('model_reasoning_effort="medium"', discovery)
-        self.assertEqual(discovery[discovery.index('--sandbox') + 1], 'read-only')
-        args.phase = 'plan'
-        args.auto_implement = True
-        cmd = build_command(args, {})
-        self.assertEqual(cmd[cmd.index('--sandbox') + 1], 'workspace-write')
-        self.assertIn('$feature-plan --auto-implement', cmd[-1])
+        args.task = 'Use a high model to plan this change'
+        high_plan = build_command(args, {})
+        self.assertEqual(high_plan[high_plan.index('--model') + 1], 'gpt-6-astra')
+        self.assertEqual(high_plan[high_plan.index('--sandbox') + 1], 'read-only')
         args.phase = 'review'
+        args.task = 'Review this change'
+        review = build_command(args, {})
+        self.assertEqual(review[review.index('--model') + 1], 'gpt-6.1-sol')
+        self.assertEqual(review[review.index('--sandbox') + 1], 'read-only')
+        args.task = 'Use a high model to review this change'
+        high = build_command(args, {})
+        self.assertEqual(high[high.index('--model') + 1], 'gpt-6-astra')
+        self.assertEqual(high[high.index('--sandbox') + 1], 'read-only')
+        args.phase = 'quick-implement'
+        quick = build_command(args, {})
+        self.assertEqual(quick[quick.index('--model') + 1], 'gpt-6.1-sol')
+        self.assertEqual(quick[quick.index('--sandbox') + 1], 'workspace-write')
+        self.assertIn('"high_model_review": true', quick[-1])
+        args.phase = 'implement'
+        args.high_model = True
         with self.assertRaises(ValueError):
             build_command(args, {})
 
+    def test_high_model_request_is_explicit(self):
+        self.assertTrue(high_model_requested('Use a high model to review the migration'))
+        self.assertTrue(high_model_requested('Review with Astra'))
+        self.assertFalse(high_model_requested('Do not use a high model for this review'))
+        self.assertFalse(high_model_requested('Do not use Astra for this review'))
+        self.assertFalse(high_model_requested('Review without a high model'))
+        self.assertFalse(high_model_requested('Review the high model configuration'))
+
     def test_verbose_reporting_and_explicit_mcp_opt_in(self):
-        args = argparse.Namespace(phase='quick-fix', repo=self.repo, auto_implement=False,
-                                  write_plan=False, verbose=True, allow_mcp=['sentry'],
+        args = argparse.Namespace(phase='quick-implement', repo=self.repo, high_model=False,
+                                  verbose=True, allow_mcp=['sentry'],
                                   task='Fix it', exec=False)
         effective = {'mcp_servers': {'sentry': {}, 'atlassian': {}}}
         cmd = build_command(args, effective)
-        self.assertIn('$quick-fix --verbose Fix it', cmd[-1])
+        self.assertIn('$quick-implement', cmd[-1])
+        self.assertIn('Task text (JSON string): "Fix it"', cmd[-1])
         self.assertIn('mcp_servers."sentry".enabled=true', cmd)
         self.assertIn('mcp_servers."atlassian".enabled=false', cmd)
-        self.assertIn('model gpt-6-luna and reasoning effort medium', cmd[-1])
+        self.assertIn('model gpt-6.1-sol and reasoning effort medium', cmd[-1])
         args.allow_mcp = ['missing']
-        with self.assertRaises(ValueError):
-            build_command(args, effective)
-        args.allow_mcp = []
-        args.write_plan = True
         with self.assertRaises(ValueError):
             build_command(args, effective)
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan"
+  short_description: "Investigate and plan without project edits"
+  default_prompt: "Use $plan to plan the current repository task."
