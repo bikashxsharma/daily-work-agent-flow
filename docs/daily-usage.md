@@ -14,7 +14,7 @@ $quick-implement Fix the date formatting bug, test the failure case, and review 
 
 `$plan` returns a proposed plan and stops. `$implement` makes the requested change and validates it. `$review` reports findings without edits. `$quick-implement` combines implementation, validation, one independent review, and one bounded fix and re-review if needed. You can provide a repository-relative Markdown path in the task text when a specification or plan already exists.
 
-The user-facing skills need no flags. To force a repeatable model and permission profile from a terminal, run `scripts/workflow.py` from the application repository with the corresponding phase (`plan`, `implement`, `review`, or `quick-implement`) and task text. Add `--repo /absolute/application` when launching elsewhere. `--dry-run` prints the command without launching Codex.
+The user-facing skills need no flags. In an existing chat, each skill hands the substantive work to a fresh worker with the appropriate model and filesystem access; it includes the task details and any verified approval context in that handoff. To start a pinned session directly from a terminal, run `scripts/workflow.py` from the application repository with the corresponding phase (`plan`, `implement`, `review`, or `quick-implement`) and task text. Add `--repo /absolute/application` when launching elsewhere. `--dry-run` prints the command without launching Codex.
 
 The one `$review` skill checks bugs, regressions, security, and the project's documented practices by default. You can ask it to pay extra attention to one concern; it still covers the others. The prior review chooser and its two specialized skill entries are archived outside skill discovery.
 

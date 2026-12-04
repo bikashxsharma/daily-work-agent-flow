@@ -11,4 +11,4 @@ Verify the requested scope and any needed plan approval. An explicit clear imple
 
 Work in workspace-write. Do not stage, commit, push, merge, deploy, edit secrets, or run production migrations automatically. Preserve unrelated changes. Report changed behavior, files, validation results, and remaining limitations. Implementation alone does not start an independent review; use `$quick-implement` when the user wants implementation and review in one request.
 
-The launcher selects Sol/medium. A skill mention in an existing chat cannot switch its parent model; use the launcher or a Sol worker when model selection must be enforced.
+From an existing chat, hand off the full authorized task, relevant plan or requirements, and approval evidence to `scripts/workflow.py implement --exec` so the implementation runs with Sol/medium and workspace-write. If already inside that launcher worker, implement directly; do not launch another worker. A read-only parent cannot grant write access to itself or bypass its boundary. Report the worker's actual changes and validation to the user.
