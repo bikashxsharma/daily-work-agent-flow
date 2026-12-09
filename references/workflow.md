@@ -6,6 +6,8 @@ The four user-facing skills are `$plan`, `$implement`, `$review`, and `$quick-im
 
 Planning and standalone review are read-only. Implementation and quick implementation are workspace-write. The reviewer used by quick implementation is a separate read-only process. A skill invoked in an existing chat cannot change that chat's model or permissions; the launcher is the enforced boundary. No external connector is enabled by default. Use a named service only when the user explicitly requests it for the current task.
 
+If the separate launcher cannot connect to its model service, follow [phase execution](execution.md) for a scoped network-access retry. Never present parent-session work as an isolated plan, review, or implementation.
+
 In writable work, make scoped source, test, and existing feature-documentation changes; run risk-appropriate validation and inspect the final diff. Never automatically stage, commit, push, merge, deploy, edit secrets, or run production migrations. Ask for material product, security, or data decisions; resolve routine implementation choices without a new approval request.
 
 Keep token use proportional: search filenames and symbols first, read only relevant documents and code, and pass a concise evidence summary to a reviewer. Avoid repeat reviews of unchanged code. Do not claim a test or model setting was used unless observed.

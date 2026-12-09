@@ -13,6 +13,8 @@ All four skills read the active application's Git state, applicable `AGENTS.md` 
 
 The launcher enforces read-only planning and reviewing with separate processes. Native agent defaults may be overridden by a writable parent, so a writable subagent alone is insufficient proof of read-only access. A direct skill invocation in an existing chat also cannot switch that chat's model. Quick implementation launches its independent reviewer through the launcher.
 
+The separate process needs a connection to the model service. If the calling tool sandbox blocks that connection, approve a scoped network-enabled run of `workflow.py`. This changes the outer command's connectivity; planning and review retain their read-only filesystem sandbox. A failed launcher phase must be retried with that access or reported as blocked, never silently completed in the calling chat.
+
 An explicit clear implementation request authorizes that scoped change. A plan returned by `$plan` is proposed until approved. Quick implementation does not require an extra plan gate for a clear bounded task. Stop for material business, security, or data decisions; do not ask again for authorization already supplied. No workflow automatically commits, pushes, merges, deploys, edits secrets, or runs production migrations.
 
 Default launcher sessions isolate external configuration and disable MCP/apps/hooks/web search. The temporary home includes existing authentication, skills, owned agents and profiles, global instructions when present, and links to normal session history. Named external services require a separate explicit request and `--allow-mcp NAME` when using the launcher.

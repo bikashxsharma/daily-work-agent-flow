@@ -5,7 +5,7 @@ description: Implement an approved plan or a clear authorized development change
 
 # Implement
 
-Read [shared workflow](../../references/workflow.md). Use the text after `$implement` as the task; no flags are needed.
+Read [shared workflow](../../references/workflow.md) and [phase execution](../../references/execution.md). Use the text after `$implement` as the task; no flags are needed.
 
 Verify the requested scope and any needed plan approval. An explicit clear implementation request is authorization. Read current code, relevant docs and repository instructions before editing. Make the smallest complete change, including meaningful tests and existing feature documentation when behavior changes. Run risk-appropriate validation and inspect the final diff and Git status.
 
