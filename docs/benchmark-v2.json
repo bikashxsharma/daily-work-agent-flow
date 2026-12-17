@@ -1,0 +1,78 @@
+{
+  "verification": "local deterministic fixture; no model turns",
+  "model_calls": 0,
+  "actual_tokens": null,
+  "limitations": [
+    "Preparation durations measure different work: v2 persists state and creates worktrees.",
+    "V1 prompt bytes and v2 specification bytes are different payload components, not comparable total model inputs.",
+    "Memory token targets use an approximate byte budget; actual tokenizer usage is unmeasured.",
+    "No inference latency, cached-token, end-to-end success-rate or token-savings claim."
+  ],
+  "results": [
+    {
+      "mode": "fix",
+      "route": "QUICK",
+      "iterations": 5,
+      "v1_argv_preparation_median_ms": 21.465,
+      "v2_durable_intake_median_ms": 185.234,
+      "v1_initial_prompt_bytes": 826,
+      "v2_specification_bytes": 902,
+      "memory_retrieval_median_ms": 1.107,
+      "memory_records": 4,
+      "memory_serialized_bytes": 1691,
+      "memory_target_approx_tokens": 500
+    },
+    {
+      "mode": "work",
+      "route": "STANDARD",
+      "iterations": 5,
+      "v1_argv_preparation_median_ms": 20.722,
+      "v2_durable_intake_median_ms": 179.148,
+      "v1_initial_prompt_bytes": 824,
+      "v2_specification_bytes": 921,
+      "memory_retrieval_median_ms": 0.752,
+      "memory_records": 8,
+      "memory_serialized_bytes": 3377,
+      "memory_target_approx_tokens": 1000
+    },
+    {
+      "mode": "feature",
+      "route": "FEATURE",
+      "iterations": 5,
+      "v1_argv_preparation_median_ms": 21.857,
+      "v2_durable_intake_median_ms": 182.762,
+      "v1_initial_prompt_bytes": 691,
+      "v2_specification_bytes": 904,
+      "memory_retrieval_median_ms": 0.668,
+      "memory_records": 0,
+      "memory_serialized_bytes": 2,
+      "memory_target_approx_tokens": 2000
+    },
+    {
+      "mode": "plan",
+      "route": "INVESTIGATION",
+      "iterations": 5,
+      "v1_argv_preparation_median_ms": 19.587,
+      "v2_durable_intake_median_ms": 143.687,
+      "v1_initial_prompt_bytes": 695,
+      "v2_specification_bytes": 914,
+      "memory_retrieval_median_ms": 0.769,
+      "memory_records": 8,
+      "memory_serialized_bytes": 3377,
+      "memory_target_approx_tokens": 1000
+    },
+    {
+      "mode": "review",
+      "route": "REVIEW",
+      "iterations": 5,
+      "v1_argv_preparation_median_ms": 21.622,
+      "v2_durable_intake_median_ms": 149.316,
+      "v1_initial_prompt_bytes": 694,
+      "v2_specification_bytes": 900,
+      "memory_retrieval_median_ms": 0.674,
+      "memory_records": 0,
+      "memory_serialized_bytes": 2,
+      "memory_target_approx_tokens": 1000
+    }
+  ]
+}
