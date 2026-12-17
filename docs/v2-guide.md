@@ -76,8 +76,8 @@ branches publish. The adapter checks for an existing MR/PR before creating anoth
 It never merges, force-pushes, deploys or publishes from a current-checkout task.
 
 No provider authentication is installed by this repository. This development machine
-has `glab`, but `gh` was absent at audit time. Thus the consolidated GitHub PR for this
-repository requires a usable GitHub publishing tool or connector.
+has `glab`, but `gh` was absent at audit time. The delivery PR was created through GitHub’s API using the existing Git credential
+helper; this one-time delivery fallback is separate from the workflow’s gh adapter.
 
 ## Recovery and migration
 

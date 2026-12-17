@@ -70,7 +70,9 @@ Secret pattern redaction is not a DLP guarantee. Native transcripts need their o
 retention/deletion controls. Full implementation/review and external provider actions
 were simulated; live verification covers planning and native sandbox capabilities.
 
-The consolidated PR title and body are in [pr-v2.md](pr-v2.md). GitHub publication
-requires access that was unavailable in this session: `gh` absent, no GitHub credential
-returned by the configured helper, plugin not connected, and browser host unavailable.
-The local branch is `feature/daily-agent-workflow-v2`; no PR URL is claimed.
+The consolidated PR is [draft PR #1](https://github.com/bikashxsharma/daily-work-agent-flow/pull/1).
+Its title and body are in [pr-v2.md](pr-v2.md). The branch is
+`feature/daily-agent-workflow-v2`. Initial Git credential discovery was blocked by
+the workspace sandbox; the approved push and GitHub API publication succeeded using
+the existing credential helper outside that sandbox. No CLI/plugin installation,
+merge or deployment was needed.

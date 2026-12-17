@@ -10,8 +10,9 @@ native memory/CASS retrieval, and opt-in draft GitHub/GitLab publishing. Retains
 legacy launcher, profiles and skills. Installation remains a dry-run-first owned-link
 operation with conflict preservation and rollback support.
 
-Validation: legacy behavior tests, new isolated Git/worker simulations, source/link
-validation, native Codex sandbox probes and a live planning smoke attempt. See
+Validation: all 60 local tests passed (19 legacy and 41 new), source validation and
+compilation passed, all six native sandbox profiles passed, and the corrected live
+planning smoke completed. Independent final review approved with no remaining findings. See
 `docs/verification-v2.md` for exact final outcomes and limitations. No external MR
 was created by tests; no global installation or third-party memory tool was applied.
 
