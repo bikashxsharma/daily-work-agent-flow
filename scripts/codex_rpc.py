@@ -3,6 +3,7 @@ import json
 import queue
 import subprocess
 import threading
+import time
 
 
 class Client:
@@ -44,9 +45,10 @@ class Client:
         self.sequence += 1
         request_id = self.sequence
         self.send({'id': request_id, 'method': method, 'params': params})
+        deadline = time.monotonic() + timeout
         while True:
             try:
-                message = self.messages.get(timeout=timeout)
+                message = self.messages.get(timeout=max(0, deadline - time.monotonic()))
             except queue.Empty:
                 raise RuntimeError(f'Codex timed out on {method}') from None
             if message is None:

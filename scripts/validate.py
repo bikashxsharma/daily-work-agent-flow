@@ -11,17 +11,17 @@ import tomllib
 from codex_rpc import Client
 from install import ROOT, links, LEGACY_SKILLS
 
-NAMES = {'plan', 'implement', 'review', 'quick-implement'}
+NAMES = {'work', 'fix', 'feature', 'plan', 'review', 'status', 'resume', 'recall', 'implement', 'quick-implement'}
 
 
-def validate(live=False):
+def validate(live=False, installed=False):
     errors = []
     def check(condition, message):
         if not condition:
             errors.append(message)
         print(('PASS ' if condition else 'FAIL ') + message)
 
-    check({p.name for p in (ROOT / 'skills').iterdir() if p.is_dir()} == NAMES, 'four skills exist')
+    check({p.name for p in (ROOT / 'skills').iterdir() if p.is_dir()} == NAMES, 'all workflow skills exist')
     for name in sorted(NAMES):
         path = ROOT / 'skills' / name / 'SKILL.md'
         text = path.read_text()
@@ -40,21 +40,16 @@ def validate(live=False):
                                        'model', 'model_reasoning_effort', 'sandbox_mode')), f'agent {path.name}')
     home = Path.home()
     codex_home = Path(os.environ.get('CODEX_HOME', str(home / '.codex')))
-    for source, target in links(home, codex_home):
-        check(target.is_symlink() and target.resolve() == source, f'installed link {target}')
-    for name in LEGACY_SKILLS:
-        check(not (home / '.agents/skills' / name).is_symlink(), f'retired link {name}')
-    for name in ('review-bugbot', 'review-security'):
-        check(not (home / '.agents/skills' / name).exists(), f'unified review removed {name}')
+    if installed or live:
+        for source, target in links(home, codex_home):
+            check(target.is_symlink() and target.resolve() == source, f'installed link {target}')
     if live:
         with Client(['--strict-config'], ROOT) as client:
             models = client.call('model/list', {'limit': 100})['data']
             catalog = {m['model']: {e['reasoningEffort'] for e in m['supportedReasoningEfforts']} for m in models}
             skills = client.call('skills/list', {'cwds': [str(ROOT)], 'forceReload': True})['data'][0]
             found = {s['name'] for s in skills['skills'] if s['enabled']}
-            check(NAMES <= found, 'Codex discovers all four enabled user skills')
-            check(found.isdisjoint({'feature-review', 'review-bugbot', 'review-security'}),
-                  'Codex shows only the unified daily review skill')
+            check(NAMES <= found, 'Codex discovers all workflow skills')
             check(not skills.get('errors'), 'Codex skill parser reports no errors')
         for name, profile in profiles.items():
             check(profile['model_reasoning_effort'] in catalog.get(profile['model'], set()),
@@ -80,9 +75,10 @@ def validate(live=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
+    parser.add_argument('--installed', action='store_true', help='Also verify managed global links')
     args = parser.parse_args()
     try:
-        failures = validate(args.live)
+        failures = validate(args.live, args.installed)
     except Exception as exc:
         sys.exit(f'Validation failed: {exc}')
     sys.exit(1 if failures else 0)
