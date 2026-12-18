@@ -1,0 +1,22 @@
+{
+  "id": "DW-596712dbcb",
+  "status": "completed",
+  "phase": "done",
+  "checkpoint": "Investigated README.md; actionable plan prepared. No files edited.",
+  "plan": "1. Preserve README.md's existing title and newline exactly.\n2. Append `Usage: disposable fixture.` followed by a newline, with no additional blank line.\n3. Verify the resulting bytes equal `# Disposable queue smoke\\nUsage: disposable fixture.\\n` and the diff contains only the appended line. Leave untracked TODO.md untouched.",
+  "metrics": [
+    {
+      "role": "plan",
+      "seconds": 27.069962978363037,
+      "usage": {
+        "input_tokens": 37034,
+        "cached_input_tokens": 24086,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 554,
+        "reasoning_output_tokens": 33
+      }
+    }
+  ],
+  "queue_id": "Q-e065a40aad77",
+  "worker_mode": "real detached service / live Codex read-only planning"
+}

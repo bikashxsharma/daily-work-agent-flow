@@ -11,6 +11,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from orchestration.engine import Engine, git, identity
 
 def main():
+    if len(sys.argv)>1 and sys.argv[1] in ('dashboard','queue','service','task'):
+        from scripts.control import main as control_main
+        return control_main(sys.argv[1:])
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('mode',choices=['work','fix','feature','plan','review','status','resume','recall','doctor','clean','inspect','remember','forget','correct','memory-enable','memory-disable','memory-rebuild'])
     p.add_argument('request',nargs='?',default='')
@@ -23,14 +26,29 @@ def main():
     p.add_argument('--cass',action='store_true',help='Opt into scoped local CASS search')
     p.add_argument('--global-preference',action='store_true')
     p.add_argument('--text',default='',help='Replacement text for correct')
+    p.add_argument('--background',action='store_true',help='Queue execution in the detached global service')
+    p.add_argument('--all',action='store_true',help='Show tasks across all repositories')
     p.add_argument('--base');p.add_argument('--current',action='store_true')
     p.add_argument('--approve',action='store_true',help='Approve the displayed stored plan at its unchanged repository checkpoint')
     p.add_argument('--prepare-only',action='store_true',help='Create task/worktree and specification without model inference')
     a=p.parse_intermixed_args()
     if a.mode=='doctor':
-        print(json.dumps({'python':sys.version,'codex':shutil.which('codex'),'git':shutil.which('git'),'gh':shutil.which('gh'),'glab':shutil.which('glab'),'cass':shutil.which('cass'),'runtime':str(a.home),'config':str(a.home/'config.json'),'note':'Codex 0.160.1 is the tested baseline; run codex doctor for authentication and runtime checks'},indent=2));return
+        config_path=a.home/'config.json'
+        config=json.loads(config_path.read_text()) if config_path.exists() else {}
+        report={'python':sys.version,'codex':shutil.which('codex'),'git':shutil.which('git'),
+                'gh':shutil.which('gh'),'glab':shutil.which('glab'),'cass':shutil.which('cass'),
+                'runtime':str(a.home),'config':str(config_path),'config_exists':config_path.exists(),
+                'max_workers':config.get('max_workers',3),'project_aliases':list(config.get('projects',{})),
+                'dashboard_default':'http://127.0.0.1:47831',
+                'skills':{name:(Path.home()/'.agents/skills'/name/'SKILL.md').is_file() for name in ('work','queue','dashboard')},
+                'note':'Run codex doctor for authentication. Configure trusted project checks before implementation.'}
+        if a.home.is_dir():
+            from orchestration.dashboard import dashboard_status
+            dashboard=dashboard_status(a.home)
+            report['dashboard']={k:v for k,v in dashboard.items() if k!='url'}
+        print(json.dumps(report,indent=2));return
     e=Engine(a.home)
-    repo_id=identity(a.repo.resolve())
+    repo_id=None if a.mode=='status' and a.all else identity(a.repo.resolve())
     if a.mode=='status':
         print(json.dumps([t if a.json else {k:t.get(k) for k in ('id','title','status','phase','worktree','mr_url')} for t in e.store.tasks(repo_id)],indent=2));return
     if a.mode=='inspect':
@@ -80,8 +98,17 @@ def main():
         t['memory']=m.recall(repo_id,t['request'],token_budget=budget)
         t['spec']['preferences']=[{'id':r.get('id'),'confidence':r.get('confidence')} for r in t['memory'] if r.get('kind')=='personal']
         m.close();e.store.save(t)
+    if not a.prepare_only and a.background:
+        from orchestration.service import Service
+        service=Service(a.home)
+        service.enqueue(t['id']);service.start()
+        print(json.dumps({'id':t['id'],'status':'queued','worktree':t['worktree']},indent=2));return
     if not a.prepare_only:
-        e.execute(t)
+        from orchestration.service import CapacityError, Service
+        try:e.execute(t)
+        except CapacityError:
+            service=Service(a.home);service.enqueue(t['id']);service.start()
+            print(json.dumps({'id':t['id'],'status':'queued','reason':'Waiting for a global execution slot'},indent=2));return
         if t['status'] in ('completed','ready_for_mr','mr_created'):
             from orchestration.memory import Memory
             m=Memory(a.home/'memory.sqlite3',enabled=e.config.get('memory_enabled',True))
