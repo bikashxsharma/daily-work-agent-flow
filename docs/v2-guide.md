@@ -105,9 +105,9 @@ v2 links. Do not delete runtime data as part of repair.
 
 ## Known boundaries
 
-This is a local, foreground workflow. There is no daemon, autonomous scheduler,
-transparent VS Code chat relocation, automatic shared-resource allocator or team
-access-control service. Use separate tasks for separately approved phases. Native
+Direct tasks remain foreground by default. The [Phase 2 service](dashboard-queue.md)
+adds detached scheduling, queues and dashboard controls. There is no transparent VS
+Code chat relocation, automatic shared-resource allocator or team access-control service. Use separate tasks for separately approved phases. Native
 personal memory is repository-isolated; portable explicit preferences live in the
 structured memory layer. Auth-file references are supported; installations using
 only keychain authentication may require authenticating the isolated Codex home.

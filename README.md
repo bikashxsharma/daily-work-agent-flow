@@ -18,6 +18,27 @@ and independent review. Significant features stop with a concrete plan for appro
 Your active checkout stays on its branch. `$implement` and `$quick-implement` remain
 available with their legacy current-checkout behavior.
 
+## Dashboard and task queues
+
+```text
+$queue @TODO.md
+$dashboard
+```
+
+```sh
+work queue TODO.md --dry-run
+work queue TODO.md --max-workers 3
+work dashboard
+work queue status
+```
+
+One detached scheduler runs up to three managed tasks globally across projects.
+The authenticated dashboard defaults to `http://127.0.0.1:47831` and displays real
+plans, events, diffs, checks, review findings and controls. Closing VS Code or
+stopping the dashboard does not stop managed workers.
+See [dashboard and queue usage](docs/dashboard-queue.md),
+[architecture](docs/phase2-audit.md), and [verification](docs/phase2-verification.md).
+
 ## Install or upgrade
 
 Requires Python 3.11+, Git, and authenticated Codex. Tested CLI baseline: `0.160.1`.
@@ -56,8 +77,8 @@ checks stop the workflow with the plan preserved. After reviewing a feature plan
 `work resume DW-… --approve` approves that stored plan at its repository checkpoint.
 
 Start another command while a feature waits for approval: each implementation task
-has its own branch, worktree and durable state. The CLI runs in the foreground;
-there is no hidden background scheduler. Open the returned worktree in VS Code to
+has its own branch, worktree and durable state. Direct CLI tasks run in the foreground by default; `--background` and Markdown
+queues use the detached global scheduler. Open the returned worktree in VS Code to
 inspect its files. Use `--base REF` when local HEAD is not the intended starting point.
 
 Memory uses private SQLite records for previous requests and results, with bounded,
