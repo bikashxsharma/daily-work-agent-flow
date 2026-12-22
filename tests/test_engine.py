@@ -59,6 +59,9 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(t['status'],'ready_for_mr')
     def test_codex_worker_contract_and_repository_policy(self):
         t=self.e.create(self.repo,'plan','Inspect')
+        project_config=Path(t['worktree'])/'.codex/config.toml'
+        project_config.parent.mkdir()
+        project_config.write_text('[mcp_servers.sentry]\nenabled = false\n')
         worker=CodexWorker(self.e.store,{'repositories':{t['repo_id']:{'model':'configured-model','native_memory':True,'worker_timeout':17}}})
         observed={}
         def fake(argv,**kwargs):
@@ -72,6 +75,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(argv[argv.index('--sandbox')+1],'read-only')
         self.assertEqual(argv[argv.index('--model')+1],'configured-model')
         self.assertEqual(observed['timeout'],17);self.assertIn('features.memories=true',argv)
+        self.assertFalse(any('mcp_servers.' in arg for arg in argv))
         self.assertEqual(t['metrics'][0]['usage']['input_tokens'],12)
     def test_project_guidance_is_optional_and_discovers_supported_paths(self):
         self.assertEqual(project_guidance(self.repo),[])
