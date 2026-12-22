@@ -20,7 +20,8 @@ Runtime defaults to `~/.local/share/daily-work`, overridable by `DAILY_WORK_HOME
 `--home`. Keep it outside application repositories, private (mode 700), and off shared
 or cloud-synced storage. Configuration is `config.json` inside that directory.
 The first task creates it indirectly by creating the runtime directory; the config
-file itself is user-managed. Example, replacing commands with your project's checks:
+file itself is user-managed and optional. Example, replacing commands with your
+project's checks:
 
 ```json
 {
@@ -36,7 +37,11 @@ file itself is user-managed. Example, replacing commands with your project's che
 }
 ```
 
-Prefer repository overrides for checks. Keys under `repositories` are the absolute
+Checks are optional; without them the workflow still runs its built-in diff check
+and independent review. Relevant `documents/`, `document/`, `document.md`,
+`skills/`, `skill/`, and `skills.md` paths are read when present. Sentry and dotenv
+relocation are not prerequisites. Prefer repository overrides for checks. Keys under
+`repositories` are the absolute
 Git common-directory path (from `git rev-parse --git-common-dir`, resolved from the
 repository). Worktrees therefore share the same repository policy and memory identity.
 Repository files never silently replace the trusted orchestration configuration.
@@ -71,12 +76,9 @@ Find the Git directory with `git rev-parse --path-format=absolute --git-common-d
 from the application repository. Use its actual check command. No setting here
 enables merging or draft MR creation.
 
-Workers refuse to start if a checkout contains a `.env` or `.env.*` file, including
-on `--current`; example, sample, template and dist files are exempt. Keep secrets
-outside the checkout for unattended work. This file check is specific to dotenv
-names; other credentials still need appropriate
-filesystem isolation. The host's sandbox may still require approval for Git
-metadata or network access, independently of this workflow's worker policy.
+Dotenv files do not block workers. Workers are instructed not to open them.
+The host's sandbox may still require approval for Git metadata or network access,
+independently of this workflow's worker policy.
 
 Additional controls: `base` (default local `HEAD`), `setup` (argv arrays run in each
 new worktree), `check_timeout`, `setup_timeout`, `worker_timeout` (seconds), and `model`.

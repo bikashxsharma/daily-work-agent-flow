@@ -154,9 +154,16 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(info['root'], str(self.repo))
         self.assertIsNone(info['knowledge_base'])
         self.assertIn('README.md', info['documentation_candidates'])
+        self.assertEqual(info['project_guidance'], [])
         (self.repo / 'documents').mkdir()
         (self.repo / 'documents/documents-knowledge-base.md').write_text('index')
         self.assertTrue(context(sub)['knowledge_base'].endswith('documents-knowledge-base.md'))
+        for name in ('document', 'skills', 'skill'):
+            (self.repo / name).mkdir()
+        for name in ('document.md', 'skills.md'):
+            (self.repo / name).write_text('guidance')
+        self.assertEqual(set(context(sub)['project_guidance']),
+                         {'documents', 'document', 'skills', 'skill', 'document.md', 'skills.md'})
 
     def test_installer_idempotence_conflict_and_owned_uninstall(self):
         pairs = links(self.base, self.base / '.codex')

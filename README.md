@@ -67,12 +67,13 @@ python3.11 scripts/validate.py --installed
 If `work` is not found, add `~/.local/bin` to your shell's `PATH`.
 Restart Codex or its VS Code extension to load the installed skills.
 
-### 2. Set your project's checks once
+### 2. Optionally configure project checks
 
 Add your application's test/check commands to
 `~/.local/share/daily-work/config.json`, using the
 [project configuration example](docs/dashboard-queue.md#projects-references-and-dependencies).
-Use the commands your project actually runs. **Implementation stops if checks are missing.**
+Use the commands your project actually runs. Without configured checks, the workflow
+still runs its built-in diff check and independent review.
 
 ### 3. Start working
 
@@ -88,6 +89,11 @@ work fix "Employee list resets after editing" --current
 
 `work dashboard` opens the local dashboard with an authenticated URL. Use that URL
 to see plans, progress, changes, checks, and reviews.
+
+You can configure project validation commands in the private runtime configuration.
+The workflow runs them when present and always runs `git diff --check`. See
+[configuration and recovery](docs/v2-guide.md). After reviewing a feature plan,
+`work resume DW-… --approve` approves that stored plan at its repository checkpoint.
 
 You can also use these skills in **Codex chat or the VS Code Codex extension**:
 
