@@ -1,47 +1,71 @@
 # Daily development workflow
 
-Four skills for the work you do most often:
-
-| Skill | Result |
-|---|---|
-| `$plan` | Investigate and propose a plan; no project edits. |
-| `$implement` | Make an approved or clear requested change and validate it. |
-| `$review` | Check bugs, regressions, security, and project practices; no edits. |
-| `$quick-implement` | Implement, validate, and independently review one bounded change. |
-
-Add normal text after the skill name. No flags are needed:
+Start in Codex or the VS Code Codex extension:
 
 ```text
-$plan Add approval delegation to the employee workflow
-$implement Apply the approved approval-delegation plan
-$review Review the current uncommitted changes
-$review Use a high model to review the authorization and migration changes
-$quick-implement Fix employee date formatting and review the fix
+$work Fix employee pagination
+$fix [pasted error or attached screenshot]
+$feature @requirements.md — implement phase 1 only
+$plan Investigate approval delegation
+$review Review the current changes
+$status
+$resume DW-…
+$recall payroll date formatting
 ```
 
-Planning and review use **Sol/medium** by default. Saying “use a high model” or “use Astra” in the current request selects **Astra/high** for that read-only phase. Implementation and quick implementation use Sol/medium when launched through the script. A skill mention alone cannot change the current chat's model, so read-only phases use a separate launcher worker.
+`$work` selects the workflow. Fixes run in isolated Git worktrees with validation
+and independent review. Significant features stop with a concrete plan for approval.
+Your active checkout stays on its branch. `$implement` and `$quick-implement` remain
+available with their legacy current-checkout behavior.
 
-From an application repository, you can also launch a pinned session directly:
+## Install or upgrade
+
+Requires Python 3.11+, Git, and authenticated Codex. Tested CLI baseline: `0.160.1`.
 
 ```sh
-python3.11 "$HOME/agents/daily-work-agent-flow/scripts/workflow.py" plan 'Add approval delegation'
-python3.11 "$HOME/agents/daily-work-agent-flow/scripts/workflow.py" implement 'Apply the approved plan'
-python3.11 "$HOME/agents/daily-work-agent-flow/scripts/workflow.py" review 'Review current changes'
-python3.11 "$HOME/agents/daily-work-agent-flow/scripts/workflow.py" quick-implement 'Fix and review date formatting'
+python3.11 scripts/install.py          # Preview managed links
+python3.11 scripts/install.py --apply
+python3.11 scripts/validate.py
+python3.11 scripts/validate.py --installed
 ```
 
-The launcher treats “use a high model” in a review request as a model choice. Its internal `--high-model` option is available for automation; you do not need it for normal use. Planning and review have enforced read-only filesystem permissions. Implementation sessions use workspace-write. External connectors are off by default.
+The installer links skills, profiles, agents, and `~/.local/bin/work`. Add that
+bin directory to PATH if needed, or use `python3.11 /path/to/scripts/work.py`.
+It preserves unrelated files and reports conflicts. Restart the Codex client to
+refresh skill discovery. No global installation is applied during development.
 
-## Setup
+## Today's work
 
-The files in this repository are the source of truth. The installer links the four skills, four native agents, and six profiles into your Codex home. It retires only symlinks owned by the previous six-skill layout; it preserves unrelated files and global configuration.
+From the application repository:
 
 ```sh
-python3.11 scripts/install.py          # Preview
-python3.11 scripts/install.py --unify-review --apply  # Archive old review variants and apply
-python3.11 scripts/validate.py         # Files and links
-python3.11 scripts/validate.py --live  # Codex discovery and profile checks
-python3.11 scripts/test_setup.py       # Isolated behavior tests
+work doctor
+work fix "Employee list resets after editing"
+work fix -i screenshot.png
+work feature -i requirements.md -i screenshot.png
+work plan -i specification.md
+work fix -                          # Read multiline stdin
+work status
+work resume DW-…
+work recall "payroll date formatting"
 ```
 
-See [daily usage](docs/daily-usage.md), [workflow boundaries](docs/workflow-guide.md), [model choices](docs/model-configuration.md), and [validation](docs/validation.md).
+Before implementation, configure actual project validation commands in the private
+runtime configuration. See [configuration and recovery](docs/v2-guide.md). Missing
+checks stop the workflow with the plan preserved. After reviewing a feature plan,
+`work resume DW-… --approve` approves that stored plan at its repository checkpoint.
+
+Start another command while a feature waits for approval: each implementation task
+has its own branch, worktree and durable state. The CLI runs in the foreground;
+there is no hidden background scheduler. Open the returned worktree in VS Code to
+inspect its files. Use `--base REF` when local HEAD is not the intended starting point.
+
+Memory uses private SQLite records for previous requests and results, with bounded,
+repository-scoped retrieval. Native Codex memory and CASS search are optional.
+Draft GitHub/GitLab publication is disabled until enabled in trusted configuration;
+no automatic merge or deployment occurs.
+
+See [daily guide, configuration and limitations](docs/v2-guide.md),
+[audit and architecture](docs/audit-v2.md), [capability research](docs/research-v2.md),
+and [verification](docs/verification-v2.md). The older
+[workflow guide](docs/workflow-guide.md) describes the compatibility commands.
