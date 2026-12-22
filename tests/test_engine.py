@@ -42,6 +42,62 @@ class EngineTests(unittest.TestCase):
     def test_current_branch_wrong_base_refused(self):
         base=git(self.repo,'rev-parse','HEAD');git(self.repo,'commit','--allow-empty','-qm','next')
         with self.assertRaises(ValueError):self.e.create(self.repo,'fix','Fix',base=base,current=True)
+    def test_current_branch_allows_ignored_dotenv(self):
+        (self.repo/'.git/info/exclude').write_text('.env.local\n')
+        (self.repo/'.env.local').write_text('SECRET=test')
+        t=self.e.create(self.repo,'fix','Fix',current=True)
+        self.e.execute(t)
+        self.assertEqual(t['status'],'ready_for_mr')
+    def test_auto_commit_push_and_resume_are_idempotent(self):
+        remote=self.root/'remote.git'
+        subprocess.run(['git','init','--bare','-q',str(remote)],check=True)
+        git(self.repo,'remote','add','origin',str(remote))
+        self.e.config.update(auto_commit=True,auto_push=True,target_branch='main')
+        t=self.e.create(self.repo,'fix','Fix');self.e.execute(t)
+        self.assertEqual(t['status'],'ready_for_mr')
+        head=git(t['worktree'],'rev-parse','HEAD')
+        self.assertEqual(t['pushed_head'],head)
+        self.assertEqual(git(remote,'rev-parse','refs/heads/'+t['branch']),head)
+        self.e.execute(t)
+        self.assertEqual(git(t['worktree'],'rev-list','--count',t['base_commit']+'..HEAD'),'1')
+    def test_auto_push_refuses_protected_current_branch(self):
+        self.e.config.update(auto_commit=True,auto_push=True,target_branch=git(self.repo,'branch','--show-current'))
+        t=self.e.create(self.repo,'fix','Fix',current=True)
+        with self.assertRaisesRegex(ValueError,'protected branch'):self.e.execute(t)
+        self.assertEqual(git(self.repo,'rev-parse','HEAD'),t['base_commit'])
+    def test_auto_commit_push_current_feature_branch(self):
+        remote=self.root/'remote.git'
+        subprocess.run(['git','init','--bare','-q',str(remote)],check=True)
+        git(self.repo,'remote','add','origin',str(remote))
+        git(self.repo,'checkout','-qb','feature/debugging')
+        self.e.config.update(auto_commit=True,auto_push=True,target_branch='main')
+        t=self.e.create(self.repo,'fix','Fix',current=True);self.e.execute(t)
+        self.assertEqual(t['worktree'],str(self.repo))
+        self.assertEqual(t['pushed_head'],git(remote,'rev-parse','refs/heads/feature/debugging'))
+    def test_auto_push_failure_resumes_without_second_commit(self):
+        remote=self.root/'remote.git'
+        git(self.repo,'remote','add','origin',str(self.root/'missing.git'))
+        self.e.config.update(auto_commit=True,auto_push=True,target_branch='main')
+        t=self.e.create(self.repo,'fix','Fix')
+        with self.assertRaisesRegex(ValueError,'Git push failed'):self.e.execute(t)
+        committed=git(t['worktree'],'rev-parse','HEAD')
+        self.assertEqual(t['status'],'ready_for_mr')
+        subprocess.run(['git','init','--bare','-q',str(remote)],check=True)
+        git(self.repo,'remote','set-url','origin',str(remote))
+        self.e.execute(t)
+        self.assertEqual(git(t['worktree'],'rev-parse','HEAD'),committed)
+        self.assertEqual(t['pushed_head'],committed)
+    def test_auto_fetch_uses_updated_remote_base(self):
+        remote=self.root/'remote.git'
+        subprocess.run(['git','init','--bare','-q',str(remote)],check=True)
+        git(self.repo,'remote','add','origin',str(remote))
+        branch=git(self.repo,'branch','--show-current')
+        git(self.repo,'push','origin',branch)
+        git(self.repo,'update-ref','-d','refs/remotes/origin/'+branch)
+        self.e.config.update(auto_fetch=True,target_branch=branch)
+        t=self.e.create(self.repo,'fix','Fix')
+        self.assertEqual(t['base_ref'],'origin/'+branch)
+        self.assertEqual(t['base_commit'],git(self.repo,'rev-parse','HEAD'))
     def test_checkout_hooks_disabled(self):
         marker=self.root/'hook-ran'
         hook=self.repo/'.git/hooks/post-checkout'
@@ -72,6 +128,8 @@ class EngineTests(unittest.TestCase):
         with patch('orchestration.engine.subprocess.run',side_effect=fake):worker('plan',t)
         argv=observed['argv']
         self.assertIn('--ignore-user-config',argv);self.assertIn('--ignore-rules',argv);self.assertNotIn('--ephemeral',argv)
+        self.assertIn('mcp_servers={}',argv)
+        self.assertFalse(any(arg.startswith('mcp_servers.') for arg in argv))
         self.assertEqual(argv[argv.index('--sandbox')+1],'read-only')
         self.assertEqual(argv[argv.index('--model')+1],'configured-model')
         self.assertEqual(observed['timeout'],17);self.assertIn('features.memories=true',argv)
@@ -132,12 +190,12 @@ class EngineTests(unittest.TestCase):
                         else:body=argv[argv.index('--description')+1]
                         self.assertIn('Validation',body)
                         return 'https://example.invalid/review/1'
-                    if argv[0]=='git' and 'push' in argv:
-                        calls.append(argv)
-                        if not failed[0]:failed[0]=True;raise subprocess.CalledProcessError(1,argv,output='simulated network failure')
-                        return ''
                     return original(argv,cwd)
-                with patch('orchestration.engine.run',side_effect=fake):
+                def push(repo,*args):
+                    calls.append(['git',*args])
+                    if not failed[0]:failed[0]=True;raise subprocess.CalledProcessError(1,args,output='simulated network failure')
+                    return ''
+                with patch('orchestration.engine.run',side_effect=fake),patch('orchestration.engine.git_network',side_effect=push):
                     with self.assertRaises(subprocess.CalledProcessError):self.e.publish(t)
                     before=self.calls.count('implement');self.e.execute(t)
                 self.assertEqual(self.calls.count('implement'),before)

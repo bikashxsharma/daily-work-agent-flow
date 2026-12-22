@@ -30,6 +30,9 @@ project's checks:
   "memory_enabled": true,
   "native_memory": false,
   "auto_publish": false,
+  "auto_fetch": false,
+  "auto_commit": false,
+  "auto_push": false,
   "repositories": {}
 }
 ```
@@ -42,6 +45,40 @@ relocation are not prerequisites. Prefer repository overrides for checks. Keys u
 Git common-directory path (from `git rev-parse --git-common-dir`, resolved from the
 repository). Worktrees therefore share the same repository policy and memory identity.
 Repository files never silently replace the trusted orchestration configuration.
+
+For unattended Git delivery, set `target_branch` and `auto_fetch`, `auto_commit`,
+`auto_push` to `true` in the intended repository's private configuration. Fetch
+updates `origin/<target_branch>` before an isolated task starts and uses it as the
+default base. Current-branch tasks fetch but keep local HEAD as the base; they do
+not merge or rebase. After validation and independent review, the engine commits
+and pushes the task branch. It refuses to push `main`, `master`, the configured
+target, or names in `protected_branches`. It never merges. Failed Git access stops
+without a credential prompt. A failed fetch stops before task creation; a failed
+push leaves a resumable task. For a queued fetch failure, repair access and run
+`work queue refresh QUEUE_ID`.
+
+For example, after replacing the Git directory path and target branch with your
+project's values, the per-repository entry in `config.json` can be:
+
+```json
+"repositories": {
+  "/absolute/path/to/application/.git": {
+    "checks": [["npm", "test"]],
+    "target_branch": "master",
+    "auto_fetch": true,
+    "auto_commit": true,
+    "auto_push": true
+  }
+}
+```
+
+Find the Git directory with `git rev-parse --path-format=absolute --git-common-dir`
+from the application repository. Use its actual check command. No setting here
+enables merging or draft MR creation.
+
+Dotenv files do not block workers. Workers are instructed not to open them.
+The host's sandbox may still require approval for Git metadata or network access,
+independently of this workflow's worker policy.
 
 Additional controls: `base` (default local `HEAD`), `setup` (argv arrays run in each
 new worktree), `check_timeout`, `setup_timeout`, `worker_timeout` (seconds), and `model`.
@@ -110,9 +147,9 @@ v2 links. Do not delete runtime data as part of repair.
 
 ## Known boundaries
 
-This is a local, foreground workflow. There is no daemon, autonomous scheduler,
-transparent VS Code chat relocation, automatic shared-resource allocator or team
-access-control service. Use separate tasks for separately approved phases. Native
+Direct tasks remain foreground by default. The [Phase 2 service](dashboard-queue.md)
+adds detached scheduling, queues and dashboard controls. There is no transparent VS
+Code chat relocation, automatic shared-resource allocator or team access-control service. Use separate tasks for separately approved phases. Native
 personal memory is repository-isolated; portable explicit preferences live in the
 structured memory layer. Auth-file references are supported; installations using
 only keychain authentication may require authenticating the isolated Codex home.
