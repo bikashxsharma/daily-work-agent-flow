@@ -33,12 +33,16 @@ def context(repo):
     root = repository(repo)
     index = root / 'documents/documents-knowledge-base.md'
     routing = root / '.ai-workflow/repository-context.md'
-    candidates = ['docs/README.md', 'docs/index.md', 'docs/architecture.md', 'README.md']
+    candidates = ['document.md', 'docs/README.md', 'docs/index.md', 'docs/architecture.md', 'README.md']
+    guidance_dirs = ['documents', 'document', 'skills', 'skill']
+    guidance_files = ['document.md', 'skills.md']
     return {'cwd': str(Path(repo).resolve()), 'root': str(root),
             'status': git(root, 'status', '--short'),
             'routing_file': str(routing) if routing.is_file() else None,
             'knowledge_base': str(index) if index.is_file() else None,
-            'documentation_candidates': [x for x in candidates if (root / x).is_file()]}
+            'documentation_candidates': [x for x in candidates if (root / x).is_file()],
+            'project_guidance': ([x for x in guidance_dirs if (root / x).is_dir()] +
+                                 [x for x in guidance_files if (root / x).is_file()])}
 
 
 def high_model_requested(task):
@@ -94,7 +98,10 @@ def build_command(args, effective=None):
                   'high_model_review': high_review,
                   'high_model_plan': args.phase == 'plan' and requested_high}) +
               '\nWorkflow launcher: active repository is ' + str(repo) +
-              '. Read the selected skill at ' + str(ROOT / 'skills' / skill / 'SKILL.md') + '.')
+              '. Read the selected skill at ' + str(ROOT / 'skills' / skill / 'SKILL.md') +
+              '. Relevant project guidance paths, when present: ' +
+              json.dumps(context(repo)['project_guidance']) +
+              '. Continue normally if none are present. Sentry is optional.')
     if readonly:
         prompt += (' This is the isolated read-only phase worker; perform this phase here, '
                    'do not launch another worker. Return the report in your final response. '

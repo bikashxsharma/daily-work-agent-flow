@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from orchestration.engine import Engine, CodexWorker, SPEC_FIELDS, classify, git, snapshot
+from orchestration.engine import Engine, CodexWorker, SPEC_FIELDS, classify, git, project_guidance, snapshot
 
 def answer(risk='low',passed=True,findings=None):return {'summary':'checked','plan':'Modify example; run configured regression checks','risk':risk,'passed':passed,'findings':findings or [],'specification':{field:'Verified task-specific '+field for field in SPEC_FIELDS}}
 
@@ -73,6 +73,18 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(argv[argv.index('--model')+1],'configured-model')
         self.assertEqual(observed['timeout'],17);self.assertIn('features.memories=true',argv)
         self.assertEqual(t['metrics'][0]['usage']['input_tokens'],12)
+    def test_project_guidance_is_optional_and_discovers_supported_paths(self):
+        self.assertEqual(project_guidance(self.repo),[])
+        for name in ('documents','document','skills','skill'):(self.repo/name).mkdir()
+        for name in ('document.md','skills.md'):(self.repo/name).write_text('guidance')
+        self.assertEqual(set(project_guidance(self.repo)),
+                         {'documents','document','skills','skill','document.md','skills.md'})
+    def test_missing_configured_checks_does_not_block_implementation(self):
+        self.e.config={}
+        t=self.e.create(self.repo,'fix','Fix');self.e.execute(t)
+        self.assertEqual(t['status'],'ready_for_mr')
+        self.assertEqual(t['verification'][0]['command'],['git','diff','--check'])
+        self.assertIn('review',self.calls)
     def test_cli_completed_plan_visible(self):
         from scripts import work
         stream=io.StringIO()

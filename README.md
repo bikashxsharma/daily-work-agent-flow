@@ -50,9 +50,9 @@ work resume DW-…
 work recall "payroll date formatting"
 ```
 
-Before implementation, configure actual project validation commands in the private
-runtime configuration. See [configuration and recovery](docs/v2-guide.md). Missing
-checks stop the workflow with the plan preserved. After reviewing a feature plan,
+You can configure project validation commands in the private runtime configuration.
+The workflow runs them when present and always runs `git diff --check`. See
+[configuration and recovery](docs/v2-guide.md). After reviewing a feature plan,
 `work resume DW-… --approve` approves that stored plan at its repository checkpoint.
 
 Start another command while a feature waits for approval: each implementation task

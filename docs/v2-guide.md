@@ -20,7 +20,8 @@ Runtime defaults to `~/.local/share/daily-work`, overridable by `DAILY_WORK_HOME
 `--home`. Keep it outside application repositories, private (mode 700), and off shared
 or cloud-synced storage. Configuration is `config.json` inside that directory.
 The first task creates it indirectly by creating the runtime directory; the config
-file itself is user-managed. Example, replacing commands with your project's checks:
+file itself is user-managed and optional. Example, replacing commands with your
+project's checks:
 
 ```json
 {
@@ -33,7 +34,11 @@ file itself is user-managed. Example, replacing commands with your project's che
 }
 ```
 
-Prefer repository overrides for checks. Keys under `repositories` are the absolute
+Checks are optional; without them the workflow still runs its built-in diff check
+and independent review. Relevant `documents/`, `document/`, `document.md`,
+`skills/`, `skill/`, and `skills.md` paths are read when present. Sentry and dotenv
+relocation are not prerequisites. Prefer repository overrides for checks. Keys under
+`repositories` are the absolute
 Git common-directory path (from `git rev-parse --git-common-dir`, resolved from the
 repository). Worktrees therefore share the same repository policy and memory identity.
 Repository files never silently replace the trusted orchestration configuration.
