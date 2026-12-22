@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-from orchestration.engine import classify, git, identity
+from orchestration.engine import GitFetchError, classify, git, identity
 from orchestration.memory import sanitize
 
 CHECKBOX = re.compile(r'^( {0,3}[-*+] \[)([ xX])(\] .+?)(\r?\n)?$')
@@ -211,10 +211,13 @@ class QueueManager:
                 alias = meta.get('project') or meta.get('repository') or meta.get('target-repository') or project
                 repo = self._project(path, alias, cwd)
                 item['repo'], item['repo_id'] = str(repo), identity(repo)
-                item['base'] = meta.get('base') or meta.get('base-branch') or self.engine.config.get('repositories', {}).get(item['repo_id'], {}).get('base') or 'HEAD'
+                policy={**self.engine.config,**self.engine.config.get('repositories',{}).get(item['repo_id'],{})}
+                target=policy.get('target_branch')
+                fetched_base='origin/'+target if policy.get('auto_fetch') and isinstance(target,str) and target else None
+                item['base'] = meta.get('base') or meta.get('base-branch') or policy.get('base') or fetched_base or 'HEAD'
                 if item['base'].startswith('-'):
                     raise ValueError('Invalid base branch')
-                git(repo, 'rev-parse', '--verify', item['base'] + '^{commit}')
+                if item['base']!=fetched_base: git(repo, 'rev-parse', '--verify', item['base'] + '^{commit}')
                 request = item['title']
                 acceptance = meta.get('acceptance') or meta.get('acceptance-criteria')
                 if acceptance:
@@ -323,7 +326,7 @@ class QueueManager:
                             previous['state'] = ('registered' if previous.get('task_id') else 'blocked' if previous.get('creation_started') else 'invalid' if item['errors'] else 'checked' if item['checked'] else 'pending')
                         previous['line'], previous['checked'] = item['line'], item['checked']
                         previous['errors'] = item['errors']
-                        if not previous.get('task_id') and previous['state'] == 'invalid' and not item['errors']:
+                        if not previous.get('task_id') and previous['state'] in ('invalid','blocked') and not previous.get('creation_started') and not item['errors']:
                             previous['state'] = 'pending'
                         if not previous.get('task_id') and item['checked']:
                             previous['state'] = 'checked'
@@ -492,6 +495,7 @@ class QueueManager:
                             self._save(queue, [item])
                             ready.append(task['id'])
                         except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                            if isinstance(exc,GitFetchError): item['creation_started']=False
                             item.update(state='blocked', waiting_reason=sanitize(str(exc)))
                     self._save(queue, list(items.values()))
                 if queue['sync']:

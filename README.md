@@ -18,10 +18,11 @@ flowchart TD
     G -->|Save a summary| M
 ```
 
-- **Your current checkout stays on its branch.** Each implementation gets its own Git worktree: a separate folder and branch.
+- **Your current checkout stays on its branch by default.** Each implementation gets its own Git worktree; use `--current` to work in the branch open in your editor.
 - **Significant features and high-risk changes wait for approval.** Read and approve the plan in the dashboard.
 - **Failed checks or review findings trigger corrections**, up to two rounds by default. Unresolved problems stop for your attention.
 - **Publishing is optional.** Draft PR/MR creation requires configuration. Nothing merges or deploys automatically.
+- **Git delivery is configurable per project.** A trusted setting can fetch the base and commit/push a reviewed task branch.
 
 ## How it remembers
 
@@ -81,6 +82,8 @@ Open a terminal in **your application repository**:
 work doctor
 work dashboard
 work fix "Employee list resets after editing"
+# To edit the clean branch currently open in VS Code:
+work fix "Employee list resets after editing" --current
 ```
 
 `work dashboard` opens the local dashboard with an authenticated URL. Use that URL
@@ -92,6 +95,7 @@ You can also use these skills in **Codex chat or the VS Code Codex extension**:
 | --- | --- |
 | Fix a bug | `$fix Employee list resets after editing` |
 | Build a feature | `$feature @requirements.md` |
+| Work in the branch open in VS Code | `$fix Fix pagination in my current branch` |
 | Investigate and plan | `$plan Investigate approval delegation` |
 | Review changes | `$review Review the current changes` |
 | Open the dashboard | `$dashboard` |

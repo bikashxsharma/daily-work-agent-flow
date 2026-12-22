@@ -78,8 +78,6 @@ class PhaseTwoIntegrationTests(unittest.TestCase):
                         interrupted_publication.add(branch)
                         raise RuntimeError('Simulated client interruption after provider created draft')
                     return publications[branch]
-                if argv[0] == 'git' and 'push' in argv:
-                    return ''  # Never contact a remote. Commits and ancestry remain real.
                 return run(argv, cwd=cwd)
 
             engine = Engine(home, worker)
@@ -133,7 +131,7 @@ class PhaseTwoIntegrationTests(unittest.TestCase):
                 self.fail('Scheduler did not settle: ' + json.dumps({k: (v['status'], v.get('checkpoint')) for k, v in tasks_by_key().items()}))
 
             try:
-                with patch('orchestration.engine.run', side_effect=provider), patch.object(Service, '_launch_worker', new=launch):
+                with patch('orchestration.engine.run', side_effect=provider), patch('orchestration.engine.git_network', return_value=''), patch.object(Service, '_launch_worker', new=launch):
                     initial_expected = {'BASE': 'mr_created', 'CORRECT': 'mr_created', 'FEATURE': 'awaiting_approval',
                                         'BLOCKED': 'blocked', 'INVESTIGATE': 'completed', 'PUBLISH': 'ready_for_mr'}
                     drive_until(lambda: all(tasks_by_key().get(key, {}).get('status') == state for key, state in initial_expected.items()))

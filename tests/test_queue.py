@@ -1,5 +1,6 @@
 """Queue parser/storage/worktree tests: no model calls or external publication."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -51,6 +52,28 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.manager.list(), [])
         self.assertFalse((self.engine.store.home / 'worktrees').exists())
         self.assertEqual(self.engine.store.tasks(), [])
+
+    def test_auto_fetch_queue_uses_remote_base_without_network_on_dry_run(self):
+        branch=git(self.repo,'branch','--show-current')
+        self.engine.config.update(auto_fetch=True,target_branch=branch)
+        queue=self.register('- [ ] Fix spacing\n',dry_run=True)
+        self.assertEqual(queue['items'][0]['base'],'origin/'+branch)
+        self.assertEqual(queue['items'][0]['errors'],[])
+
+    def test_failed_fetch_can_retry_after_queue_refresh(self):
+        branch=git(self.repo,'branch','--show-current')
+        remote=self.root/'remote.git'
+        git(self.repo,'remote','add','origin',str(remote))
+        self.engine.config.update(auto_fetch=True,target_branch=branch)
+        queue=self.register('- [ ] Fix spacing\n')
+        self.assertEqual(self.manager.tick(),[])
+        item=self.manager.get(queue['id'])['items'][0]
+        self.assertEqual(item['state'],'blocked')
+        self.assertFalse(item['creation_started'])
+        subprocess.run(['git','init','--bare','-q',str(remote)],check=True)
+        git(self.repo,'push','origin',branch)
+        self.manager.refresh(queue['id'])
+        self.assertEqual(len(self.manager.tick()),1)
 
     def test_external_resolution_and_trusted_alias(self):
         self.doc = self.root / 'external.md'

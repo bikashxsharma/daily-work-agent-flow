@@ -113,7 +113,7 @@ def main():
             from orchestration.memory import Memory
             m=Memory(a.home/'memory.sqlite3',enabled=e.config.get('memory_enabled',True))
             m.capture_task(repo_id,t['id'],t['request'][:1000]+'\n'+t['checkpoint'][:3000],source=t.get('mr_url') or t['worktree']);m.close()
-    output=t if a.json else {k:t.get(k) for k in ('id','title','status','phase','checkpoint','worktree','mr_url','findings')}
+    output=t if a.json else {k:t.get(k) for k in ('id','title','status','phase','checkpoint','worktree','pushed_head','mr_url','findings')}
     if t['status']=='awaiting_approval' or (t['workflow']=='INVESTIGATION' and t['status']=='completed'):output['plan']=t['plan']
     if a.prepare_only:output['spec']=t['spec']
     print(json.dumps(output,indent=2))

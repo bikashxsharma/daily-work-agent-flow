@@ -26,12 +26,12 @@ ASSETS = Path(__file__).with_name('dashboard_assets')
 TASK_FIELDS = ('id','title','repo','repo_id','workflow','request','base_commit','base_ref','created','updated',
                'status','phase','retry_count','findings','verification','plan','spec','approval','mr_url',
                'checkpoint','current_branch','worktree','branch','queue_id','queue_item_id','queue_source',
-               'priority','approval_history','pending_decisions','memory','metrics','started','worker_id','cleaned')
+               'priority','approval_history','pending_decisions','memory','metrics','started','worker_id','cleaned','pushed_head')
 PUBLIC_EVENTS = {'intake','created','task_created','state','status','phase','checkpoint','plan','approval',
                  'awaiting_approval','implement','implementation','validation','review','findings',
                  'correction','completed','blocked','failed','cancelled','paused','resumed','queued',
                  'started','worker_started','worker_finished','worker_exited','interrupted','control',
-                 'instructions','published','mr_created','memory','queue','notification','execution_started','execution_finished','control_requested','control_applied','execution_error','scheduler_error','state_changed','tool_activity','files_changed','worker_error','memory_retrieved','validation_finished'}
+                 'instructions','published','mr_created','memory','queue','notification','execution_started','execution_finished','control_requested','control_applied','execution_error','scheduler_error','state_changed','tool_activity','files_changed','worker_error','memory_retrieved','validation_finished','git_committed','git_pushed'}
 
 
 def clean(value):

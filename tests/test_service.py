@@ -219,9 +219,9 @@ with execution_lease(store,{'id':sys.argv[2],'worktree':sys.argv[2]}):
         def fake(argv,cwd=None):
             if argv[0]=='gh':
                 calls.append(argv);return json.dumps([{'url':task['mr_url'],'state':'OPEN'}])
-            if 'push' in argv:calls.append(argv);return ''
             return original(argv,cwd)
-        with patch('orchestration.engine.run',side_effect=fake):self.engine.publish(task)
+        def push(repo,*args):calls.append(['git',*args]);return ''
+        with patch('orchestration.engine.run',side_effect=fake),patch('orchestration.engine.git_network',side_effect=push):self.engine.publish(task)
         self.assertEqual(task['status'],'mr_created');self.assertFalse(task['publication_dirty'])
         self.assertTrue(any('push' in c for c in calls));self.assertFalse(any('create' in c for c in calls))
         task.update(status='ready_for_mr',publication_dirty=True)
