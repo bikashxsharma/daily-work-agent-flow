@@ -11,7 +11,7 @@ import tomllib
 from codex_rpc import Client
 from install import ROOT, links, LEGACY_SKILLS
 
-NAMES = {'work', 'fix', 'feature', 'plan', 'review', 'status', 'resume', 'recall', 'implement', 'quick-implement'}
+NAMES = {'dashboard', 'queue', 'work', 'fix', 'feature', 'plan', 'review', 'status', 'resume', 'recall', 'implement', 'quick-implement'}
 
 
 def validate(live=False, installed=False):
